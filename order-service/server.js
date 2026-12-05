@@ -43,12 +43,26 @@ function getUser(userId) {
 
 // Create order
 app.post("/orders", async (req, res) => {
+  const { userId, product, amount } = req.body;
+
+  let user;
   try {
-    const { userId, product, amount } = req.body;
-
     // Communicate with User Service
-    const user = await getUser(userId);
+    user = await getUser(userId);
+  } catch (error) {
+    if (error.code === grpc.status.NOT_FOUND) {
+      return res.status(404).json({
+        message: "User does not exist",
+      });
+    }
 
+    console.error("User Service gRPC error:", error);
+    return res.status(503).json({
+      message: "Unable to communicate with User Service",
+    });
+  }
+
+  try {
     // Save order only if user exists
     const order = await prisma.order.create({
       data: {
@@ -58,22 +72,15 @@ app.post("/orders", async (req, res) => {
       },
     });
 
-    res.json({
+    res.status(201).json({
       message: "Order created successfully",
       user,
       order,
     });
   } catch (error) {
-    if (error.code === grpc.status.NOT_FOUND) {
-      return res.status(404).json({
-        message: "User does not exist ",
-      });
-    }
-
-    console.error(error);
-
-    res.status(503).json({
-      message: "Unable to communicate with User Service",
+    console.error("Order DB error:", error);
+    res.status(500).json({
+      message: "Unable to create order",
     });
   }
 });
@@ -88,6 +95,6 @@ app.get("/orders", async (req, res) => {
   }
 });
 
-app.listen(5002, () => {
+app.listen(process.env.PORT || 5002, () => {
   console.log("Order Service running on 5002");
 });

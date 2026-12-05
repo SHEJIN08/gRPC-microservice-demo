@@ -21,7 +21,7 @@ services:
       - "5002:5002"
     environment:
       PORT: 5002
-      DATABASE_URL: postgresql://postgres:Shejin08@@postgres:5432/orderservice_db
+      DATABASE_URL: postgresql://postgres:Shejin08%40@postgres:5432/orderservice_db
       USER_SERVICE_GRPC_URL: user-service:50051
     depends_on:
       postgres:
@@ -32,7 +32,7 @@ services:
   mongo:
     image: mongo:8
     ports:
-    - "27017:27017"
+    - "27018:27017"
     volumes:
       - mongo_data:/data/db
     healthcheck:
@@ -48,7 +48,7 @@ services:
       POSTGRES_PASSWORD: Shejin08@
       POSTGRES_DB: orderservice_db
     ports:
-    - "5432:5432"
+    - "5433:5432"
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:

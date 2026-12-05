@@ -95,7 +95,7 @@ async function startServer() {
     console.log("MongoDB connected");
 
     // Start HTTP server
-    app.listen(5001, () => {
+    app.listen(process.env.PORT || 5001, () => {
       console.log("User HTTP server running on port 5001");
     });
 
