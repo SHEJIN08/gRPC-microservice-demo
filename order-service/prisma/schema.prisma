@@ -4,12 +4,22 @@ generator client {
 
 datasource db {
   provider = "postgresql"
-  url = env("DATABASE_URL")
+  url      = env("DATABASE_URL")
+}
+
+enum OrderStatus {
+  pending
+  processing
+  shipped
+  delivered
 }
 
 model Order {
-  id      Int    @id @default(autoincrement())
-  userId  String
-  product String
-  amount  Float
+  id        Int         @id @default(autoincrement())
+  userId    String
+  item      String
+  quantity  Int
+  price     Float
+  status    OrderStatus @default(pending)
+  createdAt DateTime    @default(now())
 }

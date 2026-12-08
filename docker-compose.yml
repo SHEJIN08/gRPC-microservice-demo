@@ -6,6 +6,8 @@ services:
     ports:
       - "5001:5001"
       - "50051:50051"
+    env_file:
+      - ./user-service/.env
     environment:
       PORT: 5001
       MONGO_URL: mongodb://mongo:27017/userservice_db
@@ -19,6 +21,8 @@ services:
       dockerfile: order-service/Dockerfile
     ports:
       - "5002:5002"
+    env_file:
+      - ./order-service/.env
     environment:
       PORT: 5002
       DATABASE_URL: postgresql://postgres:Shejin08%40@postgres:5432/orderservice_db
