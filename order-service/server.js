@@ -1,19 +1,12 @@
 require("dotenv").config();
 
 const express = require("express");
-const cors = require("cors");
 
 const prisma = require("./config/prisma");
 
 const orderRoutes = require("./routes/orderRoutes");
 
 const app = express();
-
-app.use(cors({
-    origin: process.env.CLIENT_URL || "*",
-    methods: ["GET", "POST", "PATCH", "DELETE"],
-    allowedHeaders: ["Content-Type", "Authorization"]
-}));
 
 app.use(express.json());
 

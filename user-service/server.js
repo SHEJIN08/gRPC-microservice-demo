@@ -1,7 +1,6 @@
 require("dotenv").config();
 
 const express = require("express");
-const cors = require("cors");
 
 const connectDB = require("./config/db");
 
@@ -11,13 +10,6 @@ const userRoutes = require("./routes/userRoutes");
 const startGrpcServer = require("./grpc/userGrpc");
 
 const app = express();
-
-// CORS CONFIGURATION
-app.use(cors({
-    origin: process.env.CLIENT_URL || "*",
-    methods: ["GET", "POST", "PUT", "PATCH", "DELETE"],
-    allowedHeaders: ["Content-Type", "Authorization"]
-}));
 
 // GLOBAL MIDDLEWARE
 app.use(express.json());

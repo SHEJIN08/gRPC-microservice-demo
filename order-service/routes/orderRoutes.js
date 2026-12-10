@@ -16,10 +16,13 @@ router.use(authenticateToken);
 
 router.post("/", createOrder);
 
+// Get user's orders or all orders for verified admin
 router.get("/", getOrders);
 
-router.get("/:id", getOrderById);
+// Update order status 
+router.patch("/:id/status", updateOrder);
 
-router.patch("/:id", updateOrder);
+// Get individual order
+router.get("/:id", getOrderById);
 
 module.exports = router;
