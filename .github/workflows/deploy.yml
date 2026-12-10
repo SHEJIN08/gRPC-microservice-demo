@@ -56,14 +56,12 @@ jobs:
   # JOB 2: DEPLOY TO KUBERNETES
   # ==================================
 
+
   deploy:
-
-    runs-on: ubuntu-latest
-
+    runs-on: [self-hosted, Windows, X64]
     needs: build-and-push
 
     steps:
-
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -71,78 +69,69 @@ jobs:
         uses: azure/setup-kubectl@v4
 
       - name: Configure Kubernetes
-        env:
-          KUBECONFIG_DATA: ${{ secrets.KUBECONFIG }}
+        shell: pwsh
         run: |
-          mkdir -p ~/.kube
-          echo "$KUBECONFIG_DATA" | base64 -d > ~/.kube/config
-          chmod 600 ~/.kube/config
+          kubectl config use-context docker-desktop
+          kubectl config current-context
 
       - name: Verify Kubernetes Connection
-        run: kubectl cluster-info
-
-      # Create Kubernetes Secret
+        shell: pwsh
+        run: |
+          kubectl cluster-info
+          kubectl get nodes
 
       - name: Create Kubernetes Secret
+        shell: pwsh
         env:
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           MONGO_URL: ${{ secrets.MONGO_URL }}
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           POSTGRES_PASSWORD: ${{ secrets.POSTGRES_PASSWORD }}
-
         run: |
-          kubectl create secret generic app-secrets \
-            --from-literal=JWT_SECRET="$JWT_SECRET" \
-            --from-literal=MONGO_URL="$MONGO_URL" \
-            --from-literal=DATABASE_URL="$DATABASE_URL" \
-            --from-literal=POSTGRES_PASSWORD="$POSTGRES_PASSWORD" \
+          kubectl create secret generic app-secrets `
+            --from-literal="JWT_SECRET=$env:JWT_SECRET" `
+            --from-literal="MONGO_URL=$env:MONGO_URL" `
+            --from-literal="DATABASE_URL=$env:DATABASE_URL" `
+            --from-literal="POSTGRES_PASSWORD=$env:POSTGRES_PASSWORD" `
             --dry-run=client -o yaml | kubectl apply -f -
 
-      # Apply Kubernetes manifests
-
       - name: Apply Kubernetes Manifests
+        shell: pwsh
         run: |
           kubectl apply -f k8s/
 
-      # Update images to the newly built commit
-
       - name: Update Deployment Images
+        shell: pwsh
         env:
           DOCKER_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           IMAGE_TAG: ${{ github.sha }}
-
         run: |
-          kubectl set image deployment/api-gateway \
-            api-gateway=$DOCKER_USERNAME/api-gateway:$IMAGE_TAG
+          kubectl set image deployment/api-gateway `
+            api-gateway="$env:DOCKER_USERNAME/api-gateway:$env:IMAGE_TAG"
 
-          kubectl set image deployment/user-service \
-            user-service=$DOCKER_USERNAME/user-service:$IMAGE_TAG
+          kubectl set image deployment/user-service `
+            user-service="$env:DOCKER_USERNAME/user-service:$env:IMAGE_TAG"
 
-          kubectl set image deployment/order-service \
-            order-service=$DOCKER_USERNAME/order-service:$IMAGE_TAG
-
-      # Verify deployments
+          kubectl set image deployment/order-service `
+            order-service="$env:DOCKER_USERNAME/order-service:$env:IMAGE_TAG"
 
       - name: Verify Rollout
+        shell: pwsh
         run: |
           kubectl rollout status deployment/api-gateway --timeout=180s
           kubectl rollout status deployment/user-service --timeout=180s
           kubectl rollout status deployment/order-service --timeout=180s
 
-      # ==================================
-      # ROLLBACK IF DEPLOYMENT FAILS
-      # ==================================
-
       - name: Rollback Deployments
         if: failure()
-
+        shell: pwsh
         run: |
-          echo "Deployment failed. Starting rollback..."
+          Write-Host "Deployment failed. Starting rollback..."
 
-          kubectl rollout undo deployment/api-gateway || true
+          kubectl rollout undo deployment/api-gateway
 
-          kubectl rollout undo deployment/user-service || true
+          kubectl rollout undo deployment/user-service
 
-          kubectl rollout undo deployment/order-service || true
+          kubectl rollout undo deployment/order-service
 
-          echo "Rollback commands completed."
+          Write-Host "Rollback commands completed."
