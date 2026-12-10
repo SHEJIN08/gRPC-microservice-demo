@@ -69,19 +69,19 @@ jobs:
         uses: azure/setup-kubectl@v4
 
       - name: Configure Kubernetes
-        shell: pwsh
+        shell: powershell
         run: |
           kubectl config use-context docker-desktop
           kubectl config current-context
 
       - name: Verify Kubernetes Connection
-        shell: pwsh
+        shell: powershell
         run: |
           kubectl cluster-info
           kubectl get nodes
 
       - name: Create Kubernetes Secret
-        shell: pwsh
+        shell: powershell
         env:
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           MONGO_URL: ${{ secrets.MONGO_URL }}
@@ -96,12 +96,12 @@ jobs:
             --dry-run=client -o yaml | kubectl apply -f -
 
       - name: Apply Kubernetes Manifests
-        shell: pwsh
+        shell: powershell
         run: |
           kubectl apply -f k8s/
 
       - name: Update Deployment Images
-        shell: pwsh
+        shell: powershell
         env:
           DOCKER_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           IMAGE_TAG: ${{ github.sha }}
@@ -116,7 +116,7 @@ jobs:
             order-service="$env:DOCKER_USERNAME/order-service:$env:IMAGE_TAG"
 
       - name: Verify Rollout
-        shell: pwsh
+        shell: powershell
         run: |
           kubectl rollout status deployment/api-gateway --timeout=180s
           kubectl rollout status deployment/user-service --timeout=180s
@@ -124,14 +124,12 @@ jobs:
 
       - name: Rollback Deployments
         if: failure()
-        shell: pwsh
+        shell: powershell
         run: |
           Write-Host "Deployment failed. Starting rollback..."
 
           kubectl rollout undo deployment/api-gateway
-
           kubectl rollout undo deployment/user-service
-
           kubectl rollout undo deployment/order-service
 
           Write-Host "Rollback commands completed."
