@@ -2,6 +2,7 @@ FROM node:22-alpine
 
 WORKDIR /app
 
+# Copy User Service dependencies
 COPY user-service/package*.json ./
 RUN npm install
 
