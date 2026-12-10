@@ -14,12 +14,10 @@ jobs:
   # ==================================
 
   build-and-push:
-
     runs-on: ubuntu-latest
 
     strategy:
       fail-fast: false
-
       matrix:
         service:
           - name: api-gateway
@@ -32,7 +30,6 @@ jobs:
             dockerfile: order-service/Dockerfile
 
     steps:
-
       - name: Checkout repository
         uses: actions/checkout@v4
 
@@ -56,10 +53,14 @@ jobs:
   # JOB 2: DEPLOY TO KUBERNETES
   # ==================================
 
-
   deploy:
     runs-on: [self-hosted, Windows, X64]
     needs: build-and-push
+
+    # Bypass PowerShell execution policy for GitHub Actions scripts
+    defaults:
+      run:
+        shell: powershell -NoProfile -NonInteractive -ExecutionPolicy Bypass -Command ". '{0}'"
 
     steps:
       - name: Checkout repository
@@ -69,19 +70,16 @@ jobs:
         uses: azure/setup-kubectl@v4
 
       - name: Configure Kubernetes
-        shell: powershell
         run: |
           kubectl config use-context docker-desktop
           kubectl config current-context
 
       - name: Verify Kubernetes Connection
-        shell: powershell
         run: |
           kubectl cluster-info
           kubectl get nodes
 
       - name: Create Kubernetes Secret
-        shell: powershell
         env:
           JWT_SECRET: ${{ secrets.JWT_SECRET }}
           MONGO_URL: ${{ secrets.MONGO_URL }}
@@ -96,12 +94,10 @@ jobs:
             --dry-run=client -o yaml | kubectl apply -f -
 
       - name: Apply Kubernetes Manifests
-        shell: powershell
         run: |
           kubectl apply -f k8s/
 
       - name: Update Deployment Images
-        shell: powershell
         env:
           DOCKER_USERNAME: ${{ secrets.DOCKERHUB_USERNAME }}
           IMAGE_TAG: ${{ github.sha }}
@@ -116,7 +112,6 @@ jobs:
             order-service="$env:DOCKER_USERNAME/order-service:$env:IMAGE_TAG"
 
       - name: Verify Rollout
-        shell: powershell
         run: |
           kubectl rollout status deployment/api-gateway --timeout=180s
           kubectl rollout status deployment/user-service --timeout=180s
@@ -124,12 +119,22 @@ jobs:
 
       - name: Rollback Deployments
         if: failure()
-        shell: powershell
         run: |
           Write-Host "Deployment failed. Starting rollback..."
 
           kubectl rollout undo deployment/api-gateway
-          kubectl rollout undo deployment/user-service
-          kubectl rollout undo deployment/order-service
+          if ($LASTEXITCODE -ne 0) {
+            Write-Warning "API Gateway rollback failed."
+          }
 
-          Write-Host "Rollback commands completed."
+          kubectl rollout undo deployment/user-service
+          if ($LASTEXITCODE -ne 0) {
+            Write-Warning "User Service rollback failed."
+          }
+
+          kubectl rollout undo deployment/order-service
+          if ($LASTEXITCODE -ne 0) {
+            Write-Warning "Order Service rollback failed."
+          }
+
+          Write-Host "Rollback attempts completed."
